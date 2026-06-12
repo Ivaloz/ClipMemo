@@ -2,7 +2,7 @@
 
 > 生成时间：2026-06-08
 > 版本：v0.2.0
-> 作者：Crush (AI Assistant)
+> 作者：AI Assistant
 
 ---
 
@@ -15,7 +15,7 @@
 | 版本 | v0.2.0 (原 v1.0.0) |
 | 技术栈 | Tauri 2.0 + React 18 + TypeScript + Rust + SQLite |
 | 仓库 | https://github.com/Wcowin/OneClip-Windows |-------要用我的仓库，这个不能用，仅作参考
-| 工作目录 | `D:\AI\Crush\OneClip-Windows` |
+| 工作目录 | `ClipMemo` |
 
 ---
 
@@ -417,7 +417,7 @@
 ## 八、目录结构
 
 ```
-D:\AI\Crush\OneClip-Windows\
+ClipMemo/
 ├── src/                          # React 前端
 │   ├── components/
 │   │   ├── AboutPanel.tsx        # ✅ 已改名
