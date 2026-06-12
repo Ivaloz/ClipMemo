@@ -1,6 +1,6 @@
 //
 //  QuickReplyManager.tsx
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  快捷回复管理组件

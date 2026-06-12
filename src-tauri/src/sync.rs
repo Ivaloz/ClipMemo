@@ -1,6 +1,6 @@
 //
 //  sync.rs
-//  OneClip Windows
+//  ClipMemo
 //
 //  云同步引擎 - 与 macOS 版兼容
 //  通过 changes.jsonl 实现增量同步

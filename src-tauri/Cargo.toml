@@ -1,10 +1,10 @@
 [package]
-name = "oneclip-windows"
-version = "1.0.0"
-description = "OneClip - 智能剪贴板管理工具 Windows 版"
-authors = ["Wcowin <vip@oneclip.cloud>"]
+name = "clipmemo"
+version = "0.2.0"
+description = "ClipMemo - 智能剪贴板管理工具"
+authors = ["Ivaloz <idcade@163.com>"]
 license = "MIT"
-repository = "https://github.com/Wcowin/OneClip-Windows"
+repository = "https://github.com/Ivaloz/ClipMemo"
 edition = "2021"
 
 [build-dependencies]
@@ -12,7 +12,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # Tauri 核心
-tauri = { version = "2", features = ["tray-icon"] }
+tauri = { version = "2.11", features = ["tray-icon"] }
 tauri-plugin-shell = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-global-shortcut = "2"
@@ -20,7 +20,7 @@ tauri-plugin-autostart = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-log = "2"
-tauri-plugin-fs = "2"
+tauri-plugin-fs = "2.5"
 tauri-plugin-dialog = "2"
 tauri-plugin-updater = "2"
 
@@ -46,6 +46,9 @@ image = "0.24"
 # 日志
 log = "0.4"
 env_logger = "0.11"
+
+# 文件对话框
+rfd = "0.15"
 
 # 键盘模拟（用于粘贴）
 enigo = "0.2"

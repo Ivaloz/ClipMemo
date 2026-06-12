@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OneClip",
-  "version": "1.0.0",
-  "identifier": "cloud.oneclip.windows",
+  "productName": "ClipMemo",
+  "version": "0.2.0",
+  "identifier": "cloud.clipmemo.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "OneClip",
+        "title": "ClipMemo",
         "width": 400,
         "height": 600,
         "resizable": true,
@@ -21,13 +21,13 @@
         "decorations": false,
         "transparent": true,
         "center": true,
-        "visible": false,
+        "visible": true,
         "minWidth": 320,
         "minHeight": 400
       },
       {
         "label": "quick-paste",
-        "title": "OneClip Quick Paste",
+        "title": "ClipMemo Quick Paste",
         "width": 440,
         "height": 360,
         "resizable": false,
@@ -45,7 +45,18 @@
       "iconAsTemplate": true
     },
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "scope": [
+          "$HOME/**",
+          "$APPDATA/**",
+          "$APPLOCALDATA/**",
+          "$PICTURES/**",
+          "$DOWNLOAD/**",
+          "$DOCUMENT/**",
+          "$TEMP/**"
+        ]
+      }
     }
   },
   "bundle": {
@@ -70,33 +81,25 @@
       "timestampUrl": ""
     },
     "shortDescription": "智能剪贴板管理工具",
-    "longDescription": "OneClip 是一款专为效率而生的剪贴板管理工具，支持历史记录、智能分类、快捷回复等功能。"
+    "longDescription": "ClipMemo - 智能剪贴板管理工具，支持历史记录、智能分类、快捷回复、数据导出等功能。"
   },
   "plugins": {
-    "clipboard-manager": {},
-    "global-shortcut": {},
-    "autostart": {
-      "macosLaunchAgent": false
-    },
-    "notification": {},
+    "clipboard-manager": null,
+    "global-shortcut": null,
+    "autostart": null,
+    "notification": null,
     "updater": {
       "endpoints": [
-        "https://github.com/Wcowin/OneClip-Windows/releases/latest/download/latest.json"
+        "https://github.com/Ivaloz/ClipMemo/releases/latest/download/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc1QUVCMDUzMDJDNUI2NjUKUldSbHRzVUNVN0N1ZFdERTNpdGtEdjBQbWJEOFpsVEZOWWNHenVQVzNVYU5jZFZmbFdYT1Z3NGkK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM0Qzc0ODU4OEUwQjY0NjEKUldSaFpBdU9XRWpIeEJDZUZCZjdhYTdtTG16YVBwMmU3UythM0kwQ1R5cFJtS2hiUHBQeGl5MXcK",
       "windows": {
         "installMode": "passive"
       }
     },
     "fs": {
-      "scope": [
-        "$APPDATA/**",
-        "$HOME/**"
-      ]
+      "requireLiteralLeadingDot": false
     },
-    "dialog": {
-      "open": true,
-      "save": true
-    }
+    "dialog": null
   }
 }

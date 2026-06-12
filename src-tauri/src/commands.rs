@@ -1,6 +1,6 @@
 //
 //  commands.rs
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  Tauri 命令模块 - 前端调用的后端接口
@@ -8,7 +8,7 @@
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_updater::UpdaterExt;
-use crate::clipboard::ClipboardItem;
+use crate::clipboard::{ClipboardItem, ClipboardItemType};
 use crate::database;
 use crate::sync::ChangeOperation;
 
@@ -521,4 +521,224 @@ pub async fn download_and_install_update(app_handle: AppHandle) -> Result<(), St
         .map_err(|e| format!("下载或安装更新失败: {}", e))?;
 
     Ok(())
+}
+
+/// 设置窗口置顶
+#[tauri::command]
+pub fn set_always_on_top(app_handle: AppHandle, always_on_top: bool) -> Result<(), String> {
+    if let Some(window) = app_handle.get_webview_window("main") {
+        window.set_always_on_top(always_on_top).map_err(|e| format!("设置置顶失败: {}", e))?;
+    }
+    Ok(())
+}
+
+/// 导出结果
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub success: bool,
+    pub file_path: Option<String>,
+    pub item_count: Option<usize>,
+    pub truncated: Option<bool>,
+    pub error: Option<String>,
+}
+
+/// 导出数据为 TXT 文件
+#[tauri::command]
+pub async fn export_to_txt(app_handle: AppHandle, max_size_mb: f64) -> Result<ExportResult, String> {
+    let conn = database::get_connection(&app_handle)
+        .map_err(|e| format!("数据库连接失败: {}", e))?;
+
+    // 获取所有项目（按时间降序）
+    let items = database::get_all_items(&conn, 10000)
+        .map_err(|e| format!("获取历史记录失败: {}", e))?;
+
+    // 选择保存路径
+    let save_path = rfd::AsyncFileDialog::new()
+        .set_title("导出为 TXT 文件")
+        .set_file_name("clipmemo_export.txt")
+        .add_filter("文本文件", &["txt"])
+        .save_file()
+        .await;
+
+    let Some(path) = save_path else {
+        return Ok(ExportResult {
+            success: false,
+            file_path: None,
+            item_count: None,
+            truncated: None,
+            error: Some("用户取消了操作".to_string()),
+        });
+    };
+
+    let max_bytes = (max_size_mb * 1024.0 * 1024.0) as usize;
+    let mut content = String::new();
+    let mut count = 0;
+    let mut truncated = false;
+
+    content.push_str(&format!("ClipMemo 数据导出\n"));
+    content.push_str(&format!("导出时间: {}\n", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
+    content.push_str(&format!("记录数: {}\n", items.len()));
+    content.push_str("=".repeat(60).as_str());
+    content.push_str("\n\n");
+
+    for item in &items {
+        let entry = match item.item_type {
+            ClipboardItemType::Text => format!("[{}] 文本:\n{}\n\n", item.timestamp, item.content),
+            ClipboardItemType::Url => format!("[{}] 链接:\n{} ({})\n\n", item.timestamp, item.content, item.url_title.as_deref().unwrap_or("")),
+            ClipboardItemType::Image => format!("[{}] 图片: {}x{}\n路径: {}\n\n", item.timestamp, item.image_width.unwrap_or(0), item.image_height.unwrap_or(0), item.file_path.as_deref().unwrap_or("")),
+            ClipboardItemType::File => format!("[{}] 文件: {}\n路径: {}\n\n", item.timestamp, item.file_name.as_deref().unwrap_or(""), item.file_path.as_deref().unwrap_or("")),
+            ClipboardItemType::Color => format!("[{}] 颜色: {} ({})\n\n", item.timestamp, item.color_hex.as_deref().unwrap_or(""), item.color_rgb.as_deref().unwrap_or("")),
+            _ => format!("[{}] 其他:\n{}\n\n", item.timestamp, item.content),
+        };
+
+        if content.len() + entry.len() > max_bytes {
+            truncated = true;
+            break;
+        }
+
+        content.push_str(&entry);
+        count += 1;
+    }
+
+    std::fs::write(path.path(), &content)
+        .map_err(|e| format!("写入文件失败: {}", e))?;
+
+    Ok(ExportResult {
+        success: true,
+        file_path: Some(path.path().to_string_lossy().to_string()),
+        item_count: Some(count),
+        truncated: Some(truncated),
+        error: None,
+    })
+}
+
+/// 导出数据为 Word 文件 (HTML 格式)
+#[tauri::command]
+pub async fn export_to_word(app_handle: AppHandle, max_size_mb: f64) -> Result<ExportResult, String> {
+    let conn = database::get_connection(&app_handle)
+        .map_err(|e| format!("数据库连接失败: {}", e))?;
+
+    let items = database::get_all_items(&conn, 10000)
+        .map_err(|e| format!("获取历史记录失败: {}", e))?;
+
+    let save_path = rfd::AsyncFileDialog::new()
+        .set_title("导出为 Word 文件")
+        .set_file_name("clipmemo_export.doc")
+        .add_filter("Word 文档", &["doc"])
+        .save_file()
+        .await;
+
+    let Some(path) = save_path else {
+        return Ok(ExportResult {
+            success: false,
+            file_path: None,
+            item_count: None,
+            truncated: None,
+            error: Some("用户取消了操作".to_string()),
+        });
+    };
+
+    let max_bytes = (max_size_mb * 1024.0 * 1024.0) as usize;
+    let mut html = String::new();
+    let mut count = 0;
+    let mut truncated = false;
+
+    html.push_str(r#"<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ClipMemo 数据导出</title>
+<style>
+body { font-family: "Microsoft YaHei", sans-serif; margin: 20px; }
+h1 { color: #333; border-bottom: 2px solid #4CAF50; padding-bottom: 10px; }
+.item { margin: 15px 0; padding: 15px; background: #f9f9f9; border-radius: 8px; border-left: 4px solid #4CAF50; }
+.item-header { font-size: 12px; color: #666; margin-bottom: 8px; }
+.item-content { font-size: 14px; color: #333; word-break: break-all; }
+.item-type { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-right: 8px; }
+.type-text { background: #e3f2fd; color: #1976d2; }
+.type-url { background: #e8f5e9; color: #388e3c; }
+.type-image { background: #fff3e0; color: #f57c00; }
+.type-file { background: #fce4ec; color: #c62828; }
+.type-color { background: #f3e5f5; color: #7b1fa2; }
+img.preview { max-width: 200px; max-height: 150px; margin-top: 8px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>📋 ClipMemo 数据导出</h1>
+"#);
+
+    html.push_str(&format!("<p>导出时间: {}</p>", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
+
+    for item in &items {
+        let type_class = match item.item_type {
+            ClipboardItemType::Text => "type-text",
+            ClipboardItemType::Url => "type-url",
+            ClipboardItemType::Image => "type-image",
+            ClipboardItemType::File => "type-file",
+            ClipboardItemType::Color => "type-color",
+            _ => "type-text",
+        };
+
+        let type_label = match item.item_type {
+            ClipboardItemType::Text => "文本",
+            ClipboardItemType::Url => "链接",
+            ClipboardItemType::Image => "图片",
+            ClipboardItemType::File => "文件",
+            ClipboardItemType::Color => "颜色",
+            _ => "其他",
+        };
+
+        let content_html = match item.item_type {
+            ClipboardItemType::Text => format!("<div class=\"item-content\">{}</div>", html_escape(&item.content)),
+            ClipboardItemType::Url => format!("<div class=\"item-content\"><a href=\"{}\">{}</a></div>", html_escape(&item.content), html_escape(item.url_title.as_deref().unwrap_or(&item.content))),
+            ClipboardItemType::Image => {
+                let img_path = item.file_path.as_deref().unwrap_or("");
+                format!("<div class=\"item-content\">图片: {}x{}<br>路径: {}</div>", item.image_width.unwrap_or(0), item.image_height.unwrap_or(0), html_escape(img_path))
+            },
+            ClipboardItemType::File => format!("<div class=\"item-content\">文件: {}<br>路径: {}</div>", html_escape(item.file_name.as_deref().unwrap_or("")), html_escape(item.file_path.as_deref().unwrap_or(""))),
+            ClipboardItemType::Color => {
+                let hex = item.color_hex.as_deref().unwrap_or("#000000");
+                format!("<div class=\"item-content\"><span style=\"background:{}; padding:5px 20px; border-radius:4px; display:inline-block;\"></span> {}</div>", hex, hex)
+            },
+            _ => format!("<div class=\"item-content\">{}</div>", html_escape(&item.content)),
+        };
+
+        let entry = format!(
+            "<div class=\"item\">\n<div class=\"item-header\"><span class=\"item-type {}\">{}</span>{}</div>\n{}\n</div>\n",
+            type_class,
+            type_label,
+            item.timestamp,
+            content_html
+        );
+
+        if html.len() + entry.len() > max_bytes {
+            truncated = true;
+            break;
+        }
+
+        html.push_str(&entry);
+        count += 1;
+    }
+
+    html.push_str("</body></html>");
+
+    std::fs::write(path.path(), &html)
+        .map_err(|e| format!("写入文件失败: {}", e))?;
+
+    Ok(ExportResult {
+        success: true,
+        file_path: Some(path.path().to_string_lossy().to_string()),
+        item_count: Some(count),
+        truncated: Some(truncated),
+        error: None,
+    })
+}
+
+fn html_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\n', "<br>")
 }

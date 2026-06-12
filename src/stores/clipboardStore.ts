@@ -43,67 +43,6 @@ interface ClipboardState {
   updateContent: (id: string, content: string) => void
 }
 
-// 模拟数据（后续会从 Tauri 后端获取）
-const mockItems: ClipboardItem[] = [
-  {
-    id: '1',
-    type: 'text',
-    content: '欢迎使用 OneClip Windows 版！这是一个智能剪贴板管理工具。',
-    timestamp: Date.now() - 1000 * 60 * 5,
-    sourceApp: 'Chrome',
-    isPinned: true,
-    isFavorite: false,
-    isQuickReply: false,
-  },
-  {
-    id: '2',
-    type: 'url',
-    content: 'https://github.com',
-    urlTitle: 'GitHub: Let\'s build from here',
-    timestamp: Date.now() - 1000 * 60 * 10,
-    sourceApp: 'Edge',
-    isPinned: false,
-    isFavorite: true,
-    isQuickReply: false,
-  },
-  {
-    id: '3',
-    type: 'text',
-    content: 'npm install @tauri-apps/cli',
-    timestamp: Date.now() - 1000 * 60 * 30,
-    sourceApp: 'VS Code',
-    isPinned: false,
-    isFavorite: false,
-    isQuickReply: true,
-    category: '代码',
-  },
-  {
-    id: '4',
-    type: 'color',
-    content: '#0ea5e9',
-    colorHex: '#0ea5e9',
-    colorRGB: 'rgb(14, 165, 233)',
-    timestamp: Date.now() - 1000 * 60 * 60,
-    sourceApp: 'Figma',
-    isPinned: false,
-    isFavorite: false,
-    isQuickReply: false,
-  },
-  {
-    id: '5',
-    type: 'text',
-    content: `这是一段较长的文本内容，用于测试多行显示效果。
-OneClip 是一款专为效率而生的剪贴板管理工具。
-它可以帮助你管理剪贴板历史、快速搜索、智能分类。
-支持文本、图片、文件、链接等多种类型。`,
-    timestamp: Date.now() - 1000 * 60 * 120,
-    sourceApp: 'Notepad',
-    isPinned: false,
-    isFavorite: false,
-    isQuickReply: false,
-  },
-]
-
 export const useClipboardStore = create<ClipboardState>((set, get) => ({
   // 初始状态
   items: [],
@@ -112,29 +51,24 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
   currentCategory: 'all',
   searchKeyword: '',
 
-  // 加载剪贴板历史
+  // 加载剪贴板历史（保留当前分类和搜索过滤）
   loadItems: async () => {
     try {
-      // 从 Tauri 后端加载数据
       const items = await getClipboardHistory(1000)
-      if (items && items.length > 0) {
-        set({ 
-          items,
-          filteredItems: items,
-        })
-      } else {
-        // 后端无数据时使用模拟数据（开发用）
-        set({ 
-          items: mockItems,
-          filteredItems: mockItems,
-        })
-      }
+      const newItems = items || []
+      set((state) => ({
+        items: newItems,
+        filteredItems: filterItems(
+          newItems,
+          state.currentCategory,
+          state.searchKeyword
+        ),
+      }))
     } catch (error) {
       console.error('加载剪贴板历史失败:', error)
-      // 加载失败时使用模拟数据
       set({ 
-        items: mockItems,
-        filteredItems: mockItems,
+        items: [],
+        filteredItems: [],
       })
     }
   },
@@ -142,7 +76,18 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
   // 添加新项目
   addItem: (item) => {
     set((state) => {
+      // 按 id 去重
       if (state.items.some((existing) => existing.id === item.id)) {
+        return state
+      }
+      // 按内容去重：2 秒内相同内容 + 相同类型的不重复添加（防止后端 hash 失效）
+      const twoSecAgo = Date.now() - 2000
+      if (state.items.some((existing) =>
+        existing.content === item.content &&
+        existing.type === item.type &&
+        existing.timestamp > twoSecAgo &&
+        item.timestamp - existing.timestamp < 2000
+      )) {
         return state
       }
       const newItems = [item, ...state.items]

@@ -18,11 +18,11 @@ export default function QuickPastePanel({ onExit }: QuickPastePanelProps) {
   const pageSize = 9
   const [search, setSearch] = useState(() => {
     if (typeof window === 'undefined') return ''
-    return localStorage.getItem('oneclip.quickPaste.search') ?? ''
+    return localStorage.getItem('clipmemo.quickPaste.search') ?? ''
   })
   const [category, setCategory] = useState<'all' | 'text' | 'image' | 'file' | 'url' | 'favorite'>(() => {
     if (typeof window === 'undefined') return 'all'
-    const saved = localStorage.getItem('oneclip.quickPaste.category')
+    const saved = localStorage.getItem('clipmemo.quickPaste.category')
     if (saved === 'text' || saved === 'image' || saved === 'file' || saved === 'url' || saved === 'favorite') {
       return saved
     }
@@ -87,12 +87,12 @@ export default function QuickPastePanel({ onExit }: QuickPastePanelProps) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    localStorage.setItem('oneclip.quickPaste.search', search)
+    localStorage.setItem('clipmemo.quickPaste.search', search)
   }, [search])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    localStorage.setItem('oneclip.quickPaste.category', category)
+    localStorage.setItem('clipmemo.quickPaste.category', category)
   }, [category])
 
   useEffect(() => {

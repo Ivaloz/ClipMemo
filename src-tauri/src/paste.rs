@@ -1,6 +1,6 @@
 //
 //  paste.rs
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  粘贴模块 - 借鉴 EcoPaste 的实现
@@ -9,11 +9,11 @@
 
 use std::sync::Mutex;
 
-// 记录上一个活动窗口（非 OneClip 窗口）
+// 记录上一个活动窗口（非 ClipMemo 窗口）
 static PREVIOUS_WINDOW: Mutex<Option<isize>> = Mutex::new(None);
 
-// OneClip 主窗口标题
-pub const MAIN_WINDOW_TITLE: &str = "OneClip";
+// ClipMemo 主窗口标题
+pub const MAIN_WINDOW_TITLE: &str = "ClipMemo";
 
 /// 获取上一个窗口句柄
 pub fn get_previous_window() -> Option<isize> {
@@ -68,7 +68,7 @@ pub mod windows {
         if event == EVENT_SYSTEM_FOREGROUND {
             let window_title = get_window_title(hwnd);
 
-            // 如果是 OneClip 窗口，不记录
+            // 如果是 ClipMemo 窗口，不记录
             if window_title.contains(MAIN_WINDOW_TITLE) {
                 return;
             }

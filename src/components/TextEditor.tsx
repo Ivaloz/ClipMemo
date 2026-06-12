@@ -1,6 +1,6 @@
 //
 //  TextEditor.tsx
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  文本编辑组件 - 用于编辑剪贴板内容
@@ -117,7 +117,8 @@ export default function TextEditor({ item, isOpen, onClose }: TextEditorProps) {
                        bg-gray-50 dark:bg-gray-900 
                        border border-gray-200 dark:border-gray-600 rounded-lg
                        focus:outline-none focus:ring-2 focus:ring-primary-500
-                       text-gray-700 dark:text-gray-200 resize-none"
+                       text-gray-700 dark:text-gray-200 resize-none
+                       overflow-y-auto"
             placeholder="输入文本内容..."
           />
         </div>

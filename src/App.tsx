@@ -7,7 +7,9 @@ import SettingsPanel from './components/SettingsPanel'
 import QuickReplyManager from './components/QuickReplyManager'
 import TextEditor from './components/TextEditor'
 import QuickPastePanel from './components/QuickPastePanel'
+import AboutPanel from './components/AboutPanel'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { listen } from '@tauri-apps/api/event'
 import { useKeyboard } from './hooks/useKeyboard'
 import { useClipboardMonitor } from './hooks/useClipboardMonitor'
 import {
@@ -21,7 +23,7 @@ import {
 import type { ClipboardItem } from './types'
 
 /**
- * OneClip Windows 版主应用
+ * ClipMemo 版主应用
  * 使用 Tauri 2.0 + React + TypeScript
  */
 function App() {
@@ -35,6 +37,7 @@ function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [showQuickReply, setShowQuickReply] = useState(false)
   const [showTextEditor, setShowTextEditor] = useState(false)
+  const [showAbout, setShowAbout] = useState(false)
   const [quickPasteSession, setQuickPasteSession] = useState(0)
   const [editingItem, setEditingItem] = useState<ClipboardItem | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -148,6 +151,17 @@ function App() {
     }
   }, [isQuickPasteWindow, loadItems])
 
+  // 监听托盘菜单事件
+  useEffect(() => {
+    if (isQuickPasteWindow) return
+    const unlistenSettings = listen('open-settings', () => setShowSettings(true))
+    const unlistenAbout = listen('open-about', () => setShowAbout(true))
+    return () => {
+      unlistenSettings.then(fn => fn())
+      unlistenAbout.then(fn => fn())
+    }
+  }, [isQuickPasteWindow])
+
   // 应用深色模式
   useEffect(() => {
     if (isDarkMode) {
@@ -201,6 +215,12 @@ function App() {
           setShowTextEditor(false)
           setEditingItem(null)
         }}
+      />
+
+      {/* 关于面板 */}
+      <AboutPanel
+        isOpen={showAbout}
+        onClose={() => setShowAbout(false)}
       />
     </div>
   )

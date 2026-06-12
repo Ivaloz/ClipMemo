@@ -1,5 +1,5 @@
 /**
- * OneClip 核心类型定义
+ * ClipMemo 核心类型定义
  * 与 macOS 版保持数据结构兼容
  */
 

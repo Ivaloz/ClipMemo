@@ -1,12 +1,12 @@
 //
 //  clipboard.rs
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  剪贴板监控模块
 //
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use std::time::Duration;
 use std::thread;
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
@@ -159,28 +159,6 @@ impl ClipboardItem {
     }
 }
 
-/// 剪贴板监控状态
-pub struct ClipboardMonitor {
-    last_content: Arc<Mutex<String>>,
-    running: Arc<Mutex<bool>>,
-}
-
-impl ClipboardMonitor {
-    pub fn new() -> Self {
-        Self {
-            last_content: Arc::new(Mutex::new(String::new())),
-            running: Arc::new(Mutex::new(true)),
-        }
-    }
-    
-    /// 停止监控
-    pub fn stop(&self) {
-        if let Ok(mut running) = self.running.lock() {
-            *running = false;
-        }
-    }
-}
-
 /// 剪贴板内容哈希（用于检测变化）
 #[derive(Clone, PartialEq)]
 enum ClipboardHash {
@@ -277,7 +255,7 @@ pub fn start_clipboard_monitor(app_handle: AppHandle) {
     log::info!("剪贴板监控已启动");
 
     loop {
-        thread::sleep(Duration::from_millis(500));
+        thread::sleep(Duration::from_millis(200));
 
         // 检查监控开关
         if !is_monitor_enabled() {

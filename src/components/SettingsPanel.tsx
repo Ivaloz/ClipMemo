@@ -1,6 +1,6 @@
 //
 //  SettingsPanel.tsx
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  设置面板组件
@@ -19,16 +19,14 @@ import {
   Sun,
   Trash2,
   RotateCcw,
-  FolderOpen,
-  Cloud,
-  Check,
-  Plus
+  Plus,
+  Download,
+  FileText,
+  File
 } from 'lucide-react'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useClipboardStore } from '../stores/clipboardStore'
 import {
-  setSyncDirectory,
-  getSyncDirectory,
   setAutostart,
   getAutostart,
   setMonitorEnabled,
@@ -36,76 +34,10 @@ import {
   limitHistoryCount,
   cleanupExpired,
   checkForUpdates,
-  downloadAndInstallUpdate
+  downloadAndInstallUpdate,
+  exportToTxt,
+  exportToWord
 } from '../lib/tauri'
-
-// 同步目录选择器组件
-function SyncDirectorySelector() {
-  const [syncDir, setSyncDir] = useState<string | null>(null)
-  const [inputValue, setInputValue] = useState('')
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle')
-  const [errorMsg, setErrorMsg] = useState('')
-  const { loadItems } = useClipboardStore()
-
-  useEffect(() => {
-    getSyncDirectory().then((dir) => {
-      setSyncDir(dir)
-      if (dir) setInputValue(dir)
-    })
-  }, [])
-
-  const handleSetDirectory = async () => {
-    if (!inputValue.trim()) return
-    try {
-      await setSyncDirectory(inputValue.trim())
-      setSyncDir(inputValue.trim())
-      setStatus('success')
-      setErrorMsg('')
-      await loadItems()
-    } catch (e: any) {
-      setStatus('error')
-      setErrorMsg(e.toString())
-    }
-  }
-
-  return (
-    <div>
-      <div className="flex gap-2">
-        <input
-          type="text"
-          value={inputValue}
-          onChange={(e) => { setInputValue(e.target.value); setStatus('idle') }}
-          placeholder="例如: D:\OneDrive\OneClip"
-          className="flex-1 px-3 py-2 text-sm bg-white dark:bg-gray-700 border border-gray-200
-                     dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200
-                     focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <button
-          onClick={handleSetDirectory}
-          className="px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600
-                     transition-colors flex items-center gap-1"
-        >
-          <FolderOpen className="w-4 h-4" />
-          <span>设置</span>
-        </button>
-      </div>
-      {status === 'success' && (
-        <div className="flex items-center gap-1 mt-2 text-xs text-green-600 dark:text-green-400">
-          <Check className="w-3 h-3" />
-          <span>已连接到数据目录</span>
-        </div>
-      )}
-      {status === 'error' && (
-        <div className="mt-2 text-xs text-red-500">{errorMsg}</div>
-      )}
-      {syncDir && status !== 'error' && (
-        <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 truncate">
-          当前: {syncDir}
-        </div>
-      )}
-    </div>
-  )
-}
 
 // 开机自启动组件
 function AutostartToggle({ Toggle, renderSettingItem }: {
@@ -129,7 +61,7 @@ function AutostartToggle({ Toggle, renderSettingItem }: {
 
   return renderSettingItem(
     '开机自启动',
-    '系统启动时自动运行 OneClip',
+    '系统启动时自动运行 ClipMemo',
     <Toggle checked={enabled} onChange={handleChange} />
   )
 }
@@ -385,7 +317,7 @@ export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
           <div>
             {renderSettingItem(
               '全局快捷键',
-              '呼出 OneClip 窗口的快捷键',
+              '呼出 ClipMemo 窗口的快捷键',
               <input
                 type="text"
                 value={globalShortcut}
@@ -572,20 +504,6 @@ export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
 
         return (
           <div>
-            {/* 同步目录设置 */}
-            <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg mb-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Cloud className="w-4 h-4 text-blue-500" />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                  数据同步目录
-                </span>
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                选择 Mac 版 OneClip 数据目录（通过云盘同步），实现跨设备数据互通
-              </p>
-              <SyncDirectorySelector />
-            </div>
-
             {/* 数据统计 - 借鉴 EcoPaste */}
             <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg mb-4">
               <div className="flex items-center gap-2 mb-3">
@@ -628,6 +546,65 @@ export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
               </div>
             </div>
 
+            {/* 数据导出 */}
+            <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Download className="w-4 h-4 text-green-500" />
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                  数据导出
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                导出剪贴板历史到本地文件（超出大小限制将截断旧数据）
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={async () => {
+                    try {
+                      const result = await exportToTxt(5)
+                      if (result.success) {
+                        alert(`导出成功！\n文件: ${result.filePath}\n记录数: ${result.itemCount}${result.truncated ? '\n（已截断旧数据）' : ''}`)
+                      } else {
+                        alert(`导出失败: ${result.error}`)
+                      }
+                    } catch (e) {
+                      alert(`导出失败: ${e}`)
+                    }
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2
+                             bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200
+                             rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors
+                             border border-gray-200 dark:border-gray-600"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span className="text-sm">导出 TXT</span>
+                  <span className="text-xs text-gray-400">(≤5MB)</span>
+                </button>
+                <button
+                  onClick={async () => {
+                    try {
+                      const result = await exportToWord(20)
+                      if (result.success) {
+                        alert(`导出成功！\n文件: ${result.filePath}\n记录数: ${result.itemCount}${result.truncated ? '\n（已截断旧数据）' : ''}`)
+                      } else {
+                        alert(`导出失败: ${result.error}`)
+                      }
+                    } catch (e) {
+                      alert(`导出失败: ${e}`)
+                    }
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2
+                             bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200
+                             rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors
+                             border border-gray-200 dark:border-gray-600"
+                >
+                  <File className="w-4 h-4" />
+                  <span className="text-sm">导出 Word</span>
+                  <span className="text-xs text-gray-400">(≤20MB)</span>
+                </button>
+              </div>
+            </div>
+
             <button
               onClick={() => {
                 if (confirm('确定要清空所有历史记录吗？置顶和收藏的项目将被保留。')) {
@@ -661,12 +638,9 @@ export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
       case 'about':
         return (
           <div className="text-center">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-600 
-                            flex items-center justify-center">
-              <span className="text-white text-2xl font-bold">O</span>
-            </div>
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">OneClip</h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Windows 版 v1.0.0</p>
+            <img src="/logo.png" alt="ClipMemo" className="w-16 h-16 mx-auto mb-4 rounded-2xl object-cover" />
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">ClipMemo</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Windows 版 v0.2.0</p>
             
             <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg text-left">
               <div className="text-xs text-gray-500 dark:text-gray-400 space-y-2">
@@ -726,10 +700,21 @@ export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
               )}
             </div>
 
+            {/* 打赏二维码 */}
+            <div className="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700 text-center">
+              <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">请作者喝杯咖啡 ☕</p>
+              <img 
+                src="/wechat-pay.jpg" 
+                alt="微信打赏" 
+                className="w-28 h-28 mx-auto rounded-lg object-cover border border-gray-200 dark:border-gray-600"
+              />
+              <p className="text-[10px] text-gray-300 dark:text-gray-600 mt-1.5">自愿随意打赏，不影响功能使用</p>
+            </div>
+
             <div className="mt-4 text-xs text-gray-400 dark:text-gray-500">
-              <p>© 2025 OneClip. All rights reserved.</p>
+              <p>© 2026 ClipMemo. All rights reserved.</p>
               <p className="mt-1">
-                联系我们: <a href="mailto:vip@oneclip.cloud" className="text-primary-500 hover:underline">vip@oneclip.cloud</a>
+                联系我们: <a href="mailto:idcade@163.com" className="text-primary-500 hover:underline">idcade@163.com</a>
               </p>
             </div>
           </div>

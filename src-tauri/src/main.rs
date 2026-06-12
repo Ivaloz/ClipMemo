@@ -1,6 +1,6 @@
 //
 //  main.rs
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //
@@ -16,8 +16,9 @@ mod shortcuts;
 mod sync;
 
 use tauri::{
-    Manager,
+    Manager, Emitter,
     tray::{TrayIconBuilder, MouseButton, MouseButtonState, TrayIconEvent},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
 };
 use tauri_plugin_log::{Target, TargetKind};
 
@@ -79,6 +80,9 @@ fn main() {
             commands::set_global_shortcuts,
             commands::check_for_updates,
             commands::download_and_install_update,
+            commands::set_always_on_top,
+            commands::export_to_txt,
+            commands::export_to_word,
         ])
         
         // 应用启动设置
@@ -93,9 +97,45 @@ fn main() {
             database::load_sync_directory(&app_handle);
 
             // 创建系统托盘
+            let show_item = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
+            let about_item = MenuItem::with_id(app, "about", "关于", true, None::<&str>)?;
+            let sep = PredefinedMenuItem::separator(app)?;
+            let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &settings_item, &about_item, &sep, &quit_item])?;
+
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("OneClip - 智能剪贴板")
+                .tooltip("ClipMemo - 智能剪贴板")
+                .menu(&menu)
+                .on_menu_event(|app, event| {
+                    match event.id().as_ref() {
+                        "show" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                        "settings" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                                let _ = window.emit("open-settings", ());
+                            }
+                        }
+                        "about" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                                let _ = window.emit("open-about", ());
+                            }
+                        }
+                        "quit" => {
+                            app.exit(0);
+                        }
+                        _ => {}
+                    }
+                })
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click {
                         button: MouseButton::Left,
@@ -103,15 +143,10 @@ fn main() {
                         ..
                     } = event
                     {
-                        // 点击托盘图标显示/隐藏窗口
                         let app = tray.app_handle();
                         if let Some(window) = app.get_webview_window("main") {
-                            if window.is_visible().unwrap_or(false) {
-                                let _ = window.hide();
-                            } else {
-                                let _ = window.show();
-                                let _ = window.set_focus();
-                            }
+                            let _ = window.show();
+                            let _ = window.set_focus();
                         }
                     }
                 })
@@ -143,7 +178,7 @@ fn main() {
                 clipboard::start_clipboard_monitor(app_handle);
             });
 
-            log::info!("OneClip Windows 启动成功");
+            log::info!("ClipMemo 启动成功");
             Ok(())
         })
         .run(tauri::generate_context!())

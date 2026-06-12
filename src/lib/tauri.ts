@@ -1,6 +1,6 @@
 //
 //  tauri.ts
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  Tauri API 封装层 - 统一管理与 Rust 后端的通信
@@ -95,8 +95,8 @@ export async function pasteItem(content: string, itemType: string, imagePath?: s
     // 后端会：1. 如果是图片则写入图片到剪贴板 2. 隐藏窗口 3. 聚焦上一个窗口 4. 模拟按键
     await invoke('paste_item', {
       content,
-      item_type: itemType,
-      image_path: imagePath || null
+      itemType,
+      imagePath: imagePath || null
     })
   } catch (error) {
     console.error('粘贴失败:', error)
@@ -134,8 +134,8 @@ export async function saveSetting(key: string, value: string): Promise<void> {
  */
 export async function setGlobalShortcuts(globalShortcut: string, quickPasteShortcut: string): Promise<void> {
   await invoke('set_global_shortcuts', {
-    global_shortcut: globalShortcut,
-    quick_paste_shortcut: quickPasteShortcut,
+    globalShortcut,
+    quickPasteShortcut,
   })
 }
 
@@ -188,6 +188,17 @@ export async function hideWindow(): Promise<void> {
 }
 
 /**
+ * 设置窗口置顶
+ */
+export async function setAlwaysOnTop(alwaysOnTop: boolean): Promise<void> {
+  try {
+    await invoke('set_always_on_top', { alwaysOnTop })
+  } catch (error) {
+    console.error('设置置顶失败:', error)
+  }
+}
+
+/**
  * 将快速粘贴窗口定位到鼠标附近（与 Mac 行为对齐）
  */
 export async function positionQuickPasteWindowNearCursor(): Promise<void> {
@@ -217,18 +228,23 @@ export async function positionQuickPasteWindowNearCursor(): Promise<void> {
  */
 export async function minimizeWindow(): Promise<void> {
   try {
-    const window = getCurrentWindow()
-    await window.minimize()
+    const win = getCurrentWindow()
+    await win.minimize()
   } catch (error) {
     console.error('最小化窗口失败:', error)
   }
 }
 
 /**
- * 关闭窗口（实际是隐藏）
+ * 关闭窗口（隐藏到托盘）
  */
 export async function closeWindow(): Promise<void> {
-  await hideWindow()
+  try {
+    const win = getCurrentWindow()
+    await win.hide()
+  } catch (error) {
+    console.error('关闭窗口失败:', error)
+  }
 }
 
 // ============ 事件监听 ============
@@ -269,9 +285,12 @@ export async function onQuickPasteOpen(callback: () => void): Promise<() => void
 
 /**
  * 检查是否在 Tauri 环境中运行
+ * Tauri 2: window.__TAURI_IPC__ 始终存在
+ * Tauri 1 / withGlobalTauri: window.__TAURI__ 存在
  */
 export function isTauriEnv(): boolean {
-  return typeof window !== 'undefined' && '__TAURI__' in window
+  if (typeof window === 'undefined') return false
+  return '__TAURI_IPC__' in window || '__TAURI__' in window
 }
 
 /**
@@ -315,7 +334,7 @@ export const readClipboardText = readFromClipboard
 // ============ 同步目录操作 ============
 
 /**
- * 设置同步目录（Mac 版 OneClip 数据目录）
+ * 设置同步目录（Mac 版数据目录）
  */
 export async function setSyncDirectory(path: string): Promise<void> {
   await invoke('set_sync_directory', { path })
@@ -433,5 +452,33 @@ export async function getImageFullPath(relativePath: string): Promise<string> {
   // 使用本地目录
   const { appDataDir } = await import('@tauri-apps/api/path')
   const localDir = await appDataDir()
-  return `${localDir}${relativePath}`
+  // 确保 localDir 末尾有路径分隔符，避免路径拼接错误
+  const sep = localDir.endsWith('/') || localDir.endsWith('\\') ? '' : '/'
+  return `${localDir}${sep}${relativePath}`
+}
+
+// ============ 数据导出 ============
+
+export interface ExportResult {
+  success: boolean
+  filePath?: string
+  itemCount?: number
+  truncated?: boolean
+  error?: string
+}
+
+/**
+ * 导出数据为 TXT 文件
+ * @param maxSizeMB 最大文件大小（MB），默认 5MB
+ */
+export async function exportToTxt(maxSizeMB: number = 5): Promise<ExportResult> {
+  return await invoke<ExportResult>('export_to_txt', { maxSizeMb: maxSizeMB })
+}
+
+/**
+ * 导出数据为 Word 文件
+ * @param maxSizeMB 最大文件大小（MB），默认 20MB
+ */
+export async function exportToWord(maxSizeMB: number = 20): Promise<ExportResult> {
+  return await invoke<ExportResult>('export_to_word', { maxSizeMb: maxSizeMB })
 }

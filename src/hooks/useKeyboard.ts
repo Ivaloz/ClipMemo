@@ -1,6 +1,6 @@
 //
 //  useKeyboard.ts
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  键盘快捷键 Hook

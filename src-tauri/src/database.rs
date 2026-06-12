@@ -1,6 +1,6 @@
 //
 //  database.rs
-//  OneClip Windows
+//  ClipMemo
 //
 //  Created by Wcowin on 2025/12/12.
 //  SQLite 数据库模块 - 直接读取 macOS 版数据库

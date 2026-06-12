@@ -112,7 +112,7 @@ export const useSettingsStore = create<SettingsState>()(
       resetSettings: () => set(defaultSettings),
     }),
     {
-      name: 'oneclip-settings', // localStorage key
+      name: 'clipmemo-settings', // localStorage key（兼容旧 key 在 main.tsx 中处理）
     }
   )
 )

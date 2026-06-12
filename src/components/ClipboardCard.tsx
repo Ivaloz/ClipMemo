@@ -16,8 +16,8 @@ import {
 import { useClipboardStore } from '../stores/clipboardStore'
 import type { ClipboardItem, ViewMode } from '../types'
 import { formatDistanceToNow } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
-import { getImageFullPath, isTauriEnv } from '../lib/tauri'
+import { zhCN } from 'date-fns/locale/zh-CN'
+import { getImageFullPath } from '../lib/tauri'
 
 /**
  * 右键菜单组件
@@ -124,50 +124,185 @@ function ContextMenu({ x, y, item, onClose, onEdit }: ContextMenuProps) {
  * 图片预览组件
  * 优先使用缩略图以提高性能
  */
-function ImagePreview({ item }: { item: ClipboardItem }) {
-  const [imageSrc, setImageSrc] = useState<string>('')
-
+/**
+ * 图片查看器组件 - 全屏预览
+ * loading=true 时显示遮罩提示，用户先看缩略图，原图加载完后替换
+ */
+function ImageViewer({ src, loading, onClose }: { src: string; loading?: boolean; onClose: () => void }) {
   useEffect(() => {
-    const loadImage = async () => {
-      // 优先使用缩略图，如果没有则使用原图
-      const relativePath = item.thumbnailPath || item.imagePath || item.filePath
-      if (!relativePath) return
-
-      if (isTauriEnv()) {
-        try {
-          const fullPath = await getImageFullPath(relativePath)
-          const { convertFileSrc } = await import('@tauri-apps/api/core')
-          setImageSrc(convertFileSrc(fullPath))
-        } catch {
-          setImageSrc('')
-        }
-      }
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
     }
-    loadImage()
-  }, [item.thumbnailPath, item.imagePath, item.filePath])
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [onClose])
 
   return (
-    <div className="flex items-center gap-2">
-      {imageSrc ? (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div className="relative max-w-[90vw] max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        {loading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-lg z-10">
+            <span className="text-white text-sm bg-black/60 px-3 py-1.5 rounded-full">加载高清原图中...</span>
+          </div>
+        )}
         <img
-          src={imageSrc}
-          alt="预览"
-          className="w-12 h-12 object-cover rounded"
-          onError={(e) => {
-            (e.target as HTMLImageElement).style.display = 'none'
-          }}
+          src={src}
+          alt="图片预览"
+          className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
         />
-      ) : (
-        <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center">
-          <Image className="w-6 h-6 text-gray-400" />
-        </div>
-      )}
-      <div className="text-sm text-gray-600 dark:text-gray-300">
-        {item.imageWidth && item.imageHeight
-          ? `${item.imageWidth} × ${item.imageHeight}`
-          : '图片'}
+        <button
+          onClick={onClose}
+          className="absolute top-2 right-2 w-8 h-8 flex items-center justify-center bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors"
+        >
+          ✕
+        </button>
       </div>
     </div>
+  )
+}
+
+/**
+ * 图片预览缩略图组件
+ * - 列表显示用缩略图（快、省内存）
+ * - 点击预览时加载原图（清晰大图）
+ */
+function ImagePreview({ item }: { item: ClipboardItem }) {
+  const [thumbSrc, setThumbSrc] = useState<string>('')
+  const [fullSrc, setFullSrc] = useState<string>('')
+  const [showViewer, setShowViewer] = useState(false)
+  const [loadingFull, setLoadingFull] = useState(false)
+  const [loadError, setLoadError] = useState<string>('')
+
+  // 读取文件的通用函数
+  const readFileAsBlobUrl = async (relativePath: string): Promise<string | null> => {
+    // 修复脏数据：_thumb_thumb → _thumb
+    const fixedPath = relativePath.replace(/_thumb_thumb/g, '_thumb')
+
+    const fullPath = await getImageFullPath(fixedPath)
+    if (!fullPath) return null
+
+    const { readFile } = await import('@tauri-apps/plugin-fs')
+    const data = await readFile(fullPath)
+    if (!data || data.length === 0) return null
+
+    const mimeType = fullPath.endsWith('.jpg') || fullPath.endsWith('.jpeg')
+      ? 'image/jpeg' : 'image/png'
+    return URL.createObjectURL(new Blob([data], { type: mimeType }))
+  }
+
+  // 加载缩略图（列表显示）
+  useEffect(() => {
+    let objectUrl: string | undefined
+    let cancelled = false
+
+    const loadThumb = async () => {
+      const relativePath = item.thumbnailPath || item.imagePath || item.filePath
+      if (!relativePath) {
+        setLoadError('无可用的图片路径')
+        return
+      }
+
+      try {
+        objectUrl = (await readFileAsBlobUrl(relativePath)) || undefined
+        if (!objectUrl) {
+          // 缩略图不可用，尝试原图
+          if (item.imagePath && item.imagePath !== (item.thumbnailPath?.replace('_thumb_thumb', '_thumb') || '')) {
+            objectUrl = (await readFileAsBlobUrl(item.imagePath)) || undefined
+          }
+        }
+        if (cancelled) {
+          if (objectUrl) URL.revokeObjectURL(objectUrl)
+          return
+        }
+        if (objectUrl) {
+          setThumbSrc(objectUrl)
+          setLoadError('')
+        } else {
+          setLoadError('图片加载失败')
+        }
+      } catch (err: any) {
+        console.warn('[ImagePreview] 缩略图加载失败:', err?.message)
+        if (!cancelled) setLoadError(`缩略图加载失败: ${err?.message || '未知错误'}`)
+      }
+    }
+
+    loadThumb()
+
+    return () => {
+      cancelled = true
+      if (objectUrl) try { URL.revokeObjectURL(objectUrl) } catch {}
+    }
+  }, [item.thumbnailPath, item.imagePath, item.filePath])
+
+  // 点击时加载原图（高清）
+  const handleClick = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!thumbSrc) return
+
+    setShowViewer(true)
+
+    // 如果已有原图 URL，直接显示
+    if (fullSrc) return
+
+    // 否则异步加载原图
+    if (item.imagePath) {
+      setLoadingFull(true)
+      try {
+        const url = await readFileAsBlobUrl(item.imagePath)
+        if (url) {
+          setFullSrc(url)
+          console.log('[ImagePreview] 原图加载完成')
+        }
+      } catch (err) {
+        console.warn('[ImagePreview] 原图加载失败，使用缩略图预览')
+      } finally {
+        setLoadingFull(false)
+      }
+    }
+  }
+
+  // 清理原图 blob URL
+  useEffect(() => {
+    return () => {
+      if (fullSrc) try { URL.revokeObjectURL(fullSrc) } catch {}
+    }
+  }, [fullSrc])
+
+  // 预览时使用原图（如果已加载），否则先 fallback 到缩略图
+  const viewerSrc = fullSrc || thumbSrc
+
+  return (
+    <>
+      <div className="flex items-center gap-2 cursor-pointer" onClick={handleClick}>
+        {thumbSrc ? (
+          <img
+            src={thumbSrc}
+            alt="预览"
+            className="w-12 h-12 object-cover rounded hover:ring-2 hover:ring-primary-500 transition-all"
+            onError={(e) => {
+              console.warn('[ImagePreview] img 加载错误')
+              ;(e.target as HTMLImageElement).style.display = 'none'
+            }}
+          />
+        ) : (
+          <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center" title={loadError || '加载中...'}>
+            <Image className="w-6 h-6 text-gray-400" />
+          </div>
+        )}
+        <div className="text-sm text-gray-600 dark:text-gray-300">
+          {item.imageWidth && item.imageHeight
+            ? `${item.imageWidth} × ${item.imageHeight}`
+            : loadError || '图片'}
+          {thumbSrc && <span className="text-xs text-primary-500 ml-2">点击预览</span>}
+        </div>
+      </div>
+      {showViewer && (
+        <ImageViewer src={viewerSrc} loading={loadingFull} onClose={() => setShowViewer(false)} />
+      )}
+    </>
   )
 }
 
@@ -236,7 +371,7 @@ export default function ClipboardCard({
   // 获取自动粘贴设置（动态导入避免循环依赖）
   const getAutoPasteSetting = () => {
     try {
-      const stored = localStorage.getItem('oneclip-settings')
+      const stored = localStorage.getItem('clipmemo-settings')
       if (stored) {
         const settings = JSON.parse(stored)
         return settings.state?.autoPaste || 'double'
@@ -251,7 +386,7 @@ export default function ClipboardCard({
   const timeAgo = formatDistanceToNow(new Date(item.timestamp), {
     addSuffix: true,
     locale: zhCN,
-  })
+  } as any)
 
   // 右键菜单
   const handleContextMenu = (e: React.MouseEvent) => {

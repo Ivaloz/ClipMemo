@@ -1,8 +1,10 @@
-import { Search, Settings, Moon, Sun, X, Minus, Zap } from 'lucide-react'
+import { Search, Settings, Moon, Sun, X, Minus, Zap, RefreshCw, Pin } from 'lucide-react'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useClipboardStore } from '../stores/clipboardStore'
-import { minimizeWindow, closeWindow } from '../lib/tauri'
+import { minimizeWindow, closeWindow, setAlwaysOnTop } from '../lib/tauri'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { RefObject } from 'react'
+import { useState } from 'react'
 
 interface TitleBarProps {
   onOpenSettings: () => void
@@ -17,6 +19,13 @@ interface TitleBarProps {
 export default function TitleBar({ onOpenSettings, onOpenQuickReply, searchInputRef }: TitleBarProps) {
   const { isDarkMode, toggleDarkMode } = useSettingsStore()
   const { searchKeyword, setSearchKeyword } = useClipboardStore()
+  const [isPinned, setIsPinned] = useState(false)
+
+  const handleTogglePin = async () => {
+    const newState = !isPinned
+    await setAlwaysOnTop(newState)
+    setIsPinned(newState)
+  }
 
   // 窗口控制函数
   const handleMinimize = async () => {
@@ -27,22 +36,38 @@ export default function TitleBar({ onOpenSettings, onOpenQuickReply, searchInput
     await closeWindow()
   }
 
+  const handleRefresh = async () => {
+    await useClipboardStore.getState().loadItems()
+  }
+
+  // 在可拖动区域（logo、文字、空白区）按下时启动拖动
+  const handleDragAreaMouseDown = (e: React.MouseEvent) => {
+    // 只响应左键
+    if (e.button !== 0) return
+    e.stopPropagation()
+    getCurrentWindow().startDragging()
+  }
+
   return (
-    <div className="drag-region flex items-center justify-between px-3 py-2 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-      {/* 左侧：Logo 和搜索框 */}
-      <div className="flex items-center gap-3 flex-1">
+    <div className="flex items-center justify-between px-3 py-2 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 select-none">
+      {/* 左侧：Logo 和搜索框（整块可拖动） */}
+      <div
+        onMouseDown={handleDragAreaMouseDown}
+        className="flex items-center gap-3 flex-1 cursor-move"
+      >
         {/* Logo */}
-        <div className="no-drag flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
-            <span className="text-white text-xs font-bold">O</span>
-          </div>
+        <div className="flex items-center gap-2">
+          <img src="/logo.png" alt="ClipMemo" className="w-6 h-6 rounded-lg object-cover" />
           <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">
-            OneClip
+            ClipMemo
           </span>
         </div>
 
-        {/* 搜索框 */}
-        <div className="no-drag relative flex-1 max-w-xs">
+        {/* 搜索框（点击输入框本身不拖动） */}
+        <div
+          className="relative flex-1 max-w-xs"
+          onMouseDown={(e) => e.stopPropagation()}
+        >
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
             ref={searchInputRef}
@@ -51,15 +76,41 @@ export default function TitleBar({ onOpenSettings, onOpenQuickReply, searchInput
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 
-                       border border-transparent rounded-lg
+                       border border-transparent rounded-lg cursor-text
                        focus:outline-none focus:border-primary-500 focus:bg-white dark:focus:bg-gray-600
                        text-gray-700 dark:text-gray-200 placeholder-gray-400"
           />
         </div>
       </div>
 
-      {/* 右侧：工具按钮和窗口控制 */}
-      <div className="no-drag flex items-center gap-1">
+      {/* 右侧：工具按钮和窗口控制（不拖动） */}
+      <div
+        className="flex items-center gap-1"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        {/* 刷新按钮 */}
+        <button
+          onClick={handleRefresh}
+          className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 
+                     text-gray-500 dark:text-gray-400 transition-colors"
+          title="刷新"
+        >
+          <RefreshCw className="w-4 h-4" />
+        </button>
+
+        {/* 置顶按钮 */}
+        <button
+          onClick={handleTogglePin}
+          className={`p-1.5 rounded-lg transition-colors ${
+            isPinned 
+              ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-500' 
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400'
+          }`}
+          title={isPinned ? '取消置顶' : '窗口置顶'}
+        >
+          <Pin className="w-4 h-4" />
+        </button>
+
         {/* 快捷回复按钮 */}
         <button
           onClick={onOpenQuickReply}
