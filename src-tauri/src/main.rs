@@ -179,6 +179,14 @@ fn main() {
             });
 
             log::info!("ClipMemo 启动成功");
+
+            // Show main window on normal launch (not autostart --hidden)
+            if !std::env::args().any(|a| a == "--hidden") {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                }
+            }
+
             Ok(())
         })
         .run(tauri::generate_context!())

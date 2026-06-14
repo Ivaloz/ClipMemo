@@ -252,6 +252,7 @@ pub fn start_clipboard_monitor(app_handle: AppHandle) {
     use std::ptr;
 
     let last_hash: Arc<Mutex<ClipboardHash>> = Arc::new(Mutex::new(ClipboardHash::None));
+    let mut first_run = true;
     log::info!("剪贴板监控已启动");
 
     loop {
@@ -308,6 +309,12 @@ pub fn start_clipboard_monitor(app_handle: AppHandle) {
                             *last = ClipboardHash::Text(files_str);
                             drop(last);
 
+                            // Skip first read — baseline only, don't record as new copy
+                            if first_run {
+                                first_run = false;
+                                continue;
+                            }
+
                             // 为每个文件创建一个剪贴板项目
                             for file_path in file_paths {
                                 let mut item = create_file_item(&file_path);
@@ -335,6 +342,10 @@ pub fn start_clipboard_monitor(app_handle: AppHandle) {
                     if *last != ClipboardHash::Image(hash) {
                         *last = ClipboardHash::Image(hash);
                         drop(last);
+                        if first_run {
+                            first_run = false;
+                            continue;
+                        }
                         if let Some(mut item) = save_dib_image(&app_handle, &dib_data) {
                             item.source_app = source_app.clone();
                             emit_and_save(&app_handle, item);
@@ -360,6 +371,10 @@ pub fn start_clipboard_monitor(app_handle: AppHandle) {
                         if *last != ClipboardHash::Text(text.clone()) {
                             *last = ClipboardHash::Text(text.clone());
                             drop(last);
+                            if first_run {
+                                first_run = false;
+                                continue;
+                            }
                             let mut item = create_clipboard_item(text);
                             item.source_app = source_app.clone();
                             emit_and_save(&app_handle, item);

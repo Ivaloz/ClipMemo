@@ -5,22 +5,19 @@
 <h1 align="center">ClipMemo</h1>
 
 <p align="center">
-  <strong>智能剪贴板管理工具 — Windows 版</strong>
+  <strong>Smart Clipboard Manager for Windows / 智能剪贴板管理工具</strong>
 </p>
 
 <p align="center">
-  高效管理你的每一次复制粘贴。自动记录、智能分类、秒级检索。
+  Log every copy. Find anything in seconds. / 高效管理你的每一次复制粘贴。自动记录、智能分类、秒级检索。
 </p>
 
 <p align="center">
-  <a href="#功能特性">功能特性</a> •
-  <a href="#截图预览">截图预览</a> •
-  <a href="#安装使用">安装使用</a> •
-  <a href="#快捷键">快捷键</a> •
-  <a href="#开发指南">开发指南</a> •
-  <a href="#技术架构">技术架构</a> •
-  <a href="#更新方式">更新方式</a> •
-  <a href="#贡献指南">贡献指南</a>
+  <a href="#features--功能特性">Features / 功能特性</a> •
+  <a href="#installation--安装使用">Install / 安装使用</a> •
+  <a href="#shortcuts--快捷键">Shortcuts / 快捷键</a> •
+  <a href="#development--开发指南">Dev / 开发指南</a> •
+  <a href="#architecture--技术架构">Architecture / 技术架构</a>
 </p>
 
 <p align="center">
@@ -34,20 +31,20 @@
 
 ---
 
-## 功能特性
+## Features / 功能特性
 
-### 核心功能
+### Core / 核心功能
 
-| 功能 | 说明 |
+| Feature / 功能 | Description / 说明 |
 |------|------|
-| **剪贴板历史** | 自动记录复制的文本、图片、文件、链接、颜色，最多保存 10,000 条 |
-| **智能分类** | 自动识别内容类型（文本/图片/文件/链接/颜色），支持分类标签页快速筛选 |
-| **全文搜索** | 内容即时搜索，支持 Ctrl+F 快捷聚焦 |
-| **置顶 & 收藏** | 重要内容置顶显示或加入收藏夹 |
-| **快捷回复** | 保存常用文本片段，一键粘贴 |
-| **图片预览** | 缩略图列表 + 点击查看高清原图，支持 ESC 关闭 |
-| **数据导出** | 导出为 TXT / Word 格式 |
-| **智能粘贴** | 支持自动粘贴、粘贴为纯文本 |
+| **Clipboard History / 剪贴板历史** | Auto-record copied text, images, files, links, colors. Up to 10,000 entries / 自动记录复制的文本、图片、文件、链接、颜色，最多保存 10,000 条 |
+| **Smart Classification / 智能分类** | Auto-detect content type (Text/Image/File/URL/Color), filter by tabs / 自动识别内容类型（文本/图片/文件/链接/颜色），支持分类标签页快速筛选 |
+| **Full-Text Search / 全文搜索** | Instant search with Ctrl+F focus / 内容即时搜索，支持 Ctrl+F 快捷聚焦 |
+| **Pin & Favorite / 置顶 & 收藏** | Pin important items to top or save to favorites / 重要内容置顶显示或加入收藏夹 |
+| **Quick Reply / 快捷回复** | Save frequent text snippets, paste with one click / 保存常用文本片段，一键粘贴 |
+| **Image Preview / 图片预览** | Thumbnail grid + full-size viewer, ESC to close / 缩略图列表 + 点击查看高清原图，支持 ESC 关闭 |
+| **Export / 数据导出** | Export to TXT / Word format / 导出为 TXT / Word 格式 |
+| **Smart Paste / 智能粘贴** | Auto-paste, paste as plain text / 支持自动粘贴、粘贴为纯文本 |
 
 ### 界面特性
 
@@ -78,46 +75,46 @@
 
 ---
 
-## 安装使用
+## Installation / 安装使用
 
-### 方式一：下载安装包（推荐）
+### Option 1: Download Installer (Recommended) / 下载安装包（推荐）
 
-从 [Releases](https://github.com/Ivaloz/ClipMemo/releases) 页面下载最新版本：
+Download the latest version from [Releases](https://github.com/Ivaloz/ClipMemo/releases):
 
-| 安装包 | 说明 |
+| Installer / 安装包 | Description / 说明 |
 |--------|------|
-| `ClipMemo_x.x.x_x64-setup.exe` | NSIS 安装包（推荐，支持自定义安装路径） |
-| `ClipMemo_x.x.x_x64_en-US.msi` | MSI 安装包（适合企业批量部署） |
+| `ClipMemo_x.x.x_x64-setup.exe` | NSIS installer (recommended, custom path) / NSIS 安装包（推荐，支持自定义安装路径） |
+| `ClipMemo_x.x.x_x64_en-US.msi` | MSI installer (enterprise deployment) / MSI 安装包（适合企业批量部署） |
 
-### 方式二：从源码构建
+### Option 2: Build from Source / 从源码构建
 
 ```powershell
-# 克隆项目
+# Clone project / 克隆项目
 git clone https://github.com/Ivaloz/ClipMemo.git
 cd ClipMemo
 
-# 安装依赖
+# Install dependencies / 安装依赖
 npm install
 
-# 开发模式运行
+# Development mode / 开发模式运行
 npm run tauri:dev
 
-# 构建发布版本
+# Build release / 构建发布版本
 npm run tauri:build
 ```
 
-构建产物位于 `src-tauri/target/release/bundle/` 目录。
+Build output is in `src-tauri/target/release/bundle/`.
 
 ---
 
-## 快捷键
+## Shortcuts / 快捷键
 
-### 全局快捷键
+### Global Shortcuts / 全局快捷键
 
-| 快捷键 | 功能 | 可自定义 |
+| Shortcut / 快捷键 | Function / 功能 | Customizable / 可自定义 |
 |--------|------|:--------:|
-| `Ctrl+Shift+V` | 呼出 / 隐藏主窗口 | ✅ |
-| `Ctrl+;` | 呼出 / 隐藏快速粘贴面板 | ✅ |
+| `Ctrl+Shift+V` | Show/Hide main window / 呼出主窗口 | ✅ |
+| `Ctrl+;` | Show/Hide quick paste panel / 快速粘贴面板 | ✅ |
 
 ### 窗口内快捷键
 
@@ -133,7 +130,7 @@ npm run tauri:build
 
 ---
 
-## 技术架构
+## Architecture / 技术架构
 
 ```
 ┌─────────────────────────────────────────────────┐
@@ -143,35 +140,35 @@ npm run tauri:build
 │                      │                           │
 │  React 18            │  Tauri 2.11               │
 │  TypeScript          │  SQLite (rusqlite)        │
-│  TailwindCSS         │  剪贴板监控 (Win32 API)    │
-│  Zustand             │  全局快捷键               │
-│  Lucide Icons        │  系统托盘                 │
-│  date-fns            │  窗口管理                 │
-│                      │  图片处理 (image crate)    │
-│                      │  键盘模拟 (enigo)         │
-│                      │  文件对话框 (rfd)         │
+│  TailwindCSS         │  Clipboard Monitor (Win32)│
+│  Zustand             │  Global Shortcuts         │
+│  Lucide Icons        │  System Tray              │
+│  date-fns            │  Window Management        │
+│                      │  Image Processing (image) │
+│                      │  Key Simulation (enigo)   │
+│                      │  File Dialog (rfd)        │
 ├──────────────────────┴──────────────────────────┤
-│              SQLite 本地数据库                    │
-│  clipboard_items 表 + settings 表 + FTS 全文索引  │
+│           SQLite Local Database                  │
+│   clipboard_items + settings + FTS index         │
 └─────────────────────────────────────────────────┘
 ```
 
-### 技术栈详解
+### Tech Stack / 技术栈
 
-| 层级 | 技术 | 版本 | 用途 |
+| Layer / 层级 | Tech / 技术 | Version / 版本 | Purpose / 用途 |
 |------|------|------|------|
-| **前端框架** | React | 18.2 | 组件化 UI |
-| **类型系统** | TypeScript | 5.3 | 类型安全 |
-| **构建工具** | Vite | 5.0 | 开发服务器 + 构建 |
-| **样式方案** | TailwindCSS | 3.3 | 原子化 CSS |
-| **状态管理** | Zustand | 4.4 | 轻量级状态管理 |
-| **图标库** | Lucide React | 0.294 | 现代图标 |
-| **后端框架** | Tauri | 2.11 | 跨平台原生应用 |
-| **系统语言** | Rust | 1.70+ | 高性能后端 |
-| **数据库** | SQLite | 3.x | 本地数据存储 |
-| **键盘模拟** | enigo | 0.2 | 模拟 Ctrl+V 粘贴 |
-| **图片处理** | image | 0.24 | 缩略图生成 |
-| **文件对话框** | rfd | 0.15 | 导出文件选择器 |
+| **Frontend** | React | 18.2 | Component UI / 组件化 UI |
+| **Type System** | TypeScript | 5.3 | Type safety / 类型安全 |
+| **Build Tool** | Vite | 5.0 | Dev server + build / 开发服务器+构建 |
+| **CSS** | TailwindCSS | 3.3 | Atomic CSS / 原子化 CSS |
+| **State Mgmt** | Zustand | 4.4 | Lightweight state / 轻量级状态管理 |
+| **Icons** | Lucide React | 0.294 | Modern icons / 现代图标 |
+| **Backend** | Tauri | 2.11 | Native app framework / 跨平台原生应用 |
+| **System Lang** | Rust | 1.70+ | High-perf backend / 高性能后端 |
+| **Database** | SQLite | 3.x | Local storage / 本地数据存储 |
+| **Key Sim** | enigo | 0.2 | Simulate Ctrl+V / 模拟粘贴 |
+| **Image** | image | 0.24 | Thumbnail generation / 缩略图生成 |
+| **File Dialog** | rfd | 0.15 | Export file picker / 导出文件选择器 |
 
 ### 项目结构
 
@@ -233,18 +230,18 @@ ClipMemo/
 
 ---
 
-## 开发指南
+## Development / 开发指南
 
-### 环境要求
+### Prerequisites / 环境要求
 
-| 工具 | 版本 | 安装命令 |
+| Tool / 工具 | Version / 版本 | Install / 安装命令 |
 |------|------|---------|
 | **Node.js** | 18+ | `winget install OpenJS.NodeJS.LTS` |
 | **Rust** | 1.70+ | `winget install Rustlang.Rust.MSVC` |
 | **VS Build Tools** | 2022 | `winget install Microsoft.VisualStudio.2022.BuildTools` |
-| **WebView2** | Win10 需要 | `winget install Microsoft.EdgeWebView2Runtime` |
+| **WebView2** | Win10+ | `winget install Microsoft.EdgeWebView2Runtime` |
 
-> **VS Build Tools 安装后**：打开 Visual Studio Installer，勾选 **"使用 C++ 的桌面开发"** 工作负载。
+> After installing VS Build Tools, select **"Desktop development with C++"** workload.
 
 ### 开发命令
 
@@ -376,32 +373,15 @@ cargo update
 
 ---
 
-## 贡献指南
+## Contributing / 贡献指南
 
-欢迎提交 Issue 和 Pull Request！
+Issues and PRs welcome! / 欢迎提交 Issue 和 Pull Request！
 
-1. Fork 本仓库
-2. 创建特性分支：`git checkout -b feature/your-feature`
-3. 提交更改：`git commit -m 'feat: add your feature'`
-4. 推送到分支：`git push origin feature/your-feature`
-5. 提交 Pull Request
-
-### Commit 规范
-
-使用 [Conventional Commits](https://www.conventionalcommits.org/) 格式：
-
-```
-feat: 新功能
-fix: 修复 bug
-docs: 文档更新
-style: 代码格式调整
-refactor: 重构
-perf: 性能优化
-test: 测试
-chore: 构建/工具链
-```
-
----
+1. Fork this repo / Fork 本仓库
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit changes: `git commit -m 'feat: add your feature'` (see [Conventional Commits](https://www.conventionalcommits.org/))
+4. Push: `git push origin feature/your-feature`
+5. Open a Pull Request
 
 ## 许可证
 
