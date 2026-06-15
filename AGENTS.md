@@ -1,22 +1,27 @@
-# ClipMemo
+# ClipMemo / 智能剪贴板
 
-## 项目信息
+> A smart clipboard manager for Windows — log everything you copy, find it in seconds.
+> 智能剪贴板管理工具 — 让每一次复制粘贴都有迹可循。
 
-- **项目名称**: ClipMemo
-- **技术栈**: Tauri 2 + React 18 + TypeScript + Rust + SQLite
-- **作者**: Ivaloz
-- **邮箱**: idcade@163.com
-- **仓库**: https://github.com/Ivaloz/ClipMemo
+## Project Info / 项目信息
 
-## 开发规范
+| Item / 项目 | Detail / 详情 |
+|-------------|---------------|
+| **Name / 名称** | ClipMemo |
+| **Tech Stack / 技术栈** | Tauri 2 + React 18 + TypeScript + Rust + SQLite |
+| **Author / 作者** | [Ivaloz](https://github.com/Ivaloz) |
+| **Email** | idcade@163.com |
+| **Repository** | https://github.com/Ivaloz/ClipMemo |
 
-- 使用 TypeScript 严格模式
-- 使用 TailwindCSS 样式
-- 使用 Zustand 状态管理
-- 使用 Conventional Commits 提交规范
+## Dev Conventions / 开发规范
 
-## 注意事项
+- TypeScript strict mode / 严格模式
+- TailwindCSS styling / 样式
+- Zustand state management / 状态管理
+- Conventional Commits / 提交规范
 
-- 修改 `src-tauri/` 目录下的文件需要重新编译
-- 修改 `src/` 目录下的文件支持热更新
-- 应用数据存储在 `$APPDATA/ClipMemo/` 目录
+## Notes / 注意事项
+
+- Changes in `src-tauri/` require rebuild / 修改 `src-tauri/` 需重新编译
+- Changes in `src/` support hot reload / 修改 `src/` 支持热更新
+- App data stored in `$APPDATA/ClipMemo/` / 应用数据存储在 `$APPDATA/ClipMemo/`
