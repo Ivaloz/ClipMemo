@@ -90,6 +90,7 @@ jobs:
           }
           $url = "https://github.com/${{ github.repository }}/releases/download/$tag/$($nsis.Name)"
           node scripts/build-updater-latest-json.mjs --version $version --url $url --signature-file $sigPath --output latest.json --notes "See GitHub release notes."
+          Copy-Item "src-tauri/target/release/bundle/latest.json" -Destination "latest.json" -Force
           Get-Content latest.json
 
       - name: Publish GitHub Release Assets
