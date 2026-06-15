@@ -92,7 +92,7 @@
       "endpoints": [
         "https://github.com/Ivaloz/ClipMemo/releases/latest/download/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM0Qzc0ODU4OEUwQjY0NjEKUldSaFpBdU9XRWpIeEJDZUZCZjdhYTdtTG16YVBwMmU3UythM0kwQ1R5cFJtS2hiUHBQeGl5MXcK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg5RDFGQUFFMjJFRjUyMUYKUldRZlV1OGlydnJSaWZTRE9td3ZNVVNyWnlkVjk5ZnpDaFZONkRGQndlbGpiS0tydjIvUEJOZWQK",
       "windows": {
         "installMode": "passive"
       }
